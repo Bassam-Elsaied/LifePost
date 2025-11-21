@@ -21,7 +21,13 @@ export default function SignInDialog() {
   const handleGithubSignIn = async () => {
     setIsGithubLoading(true);
     try {
-      await signIn("github");
+      await signIn("github", {
+        callbackUrl: window.location.origin,
+        redirect: true,
+      });
+    } catch (error) {
+      console.error("GitHub sign-in error:", error);
+      alert("Failed to sign in with GitHub. Please check your credentials.");
     } finally {
       // Ensure loading state is reset even if there's an error
       setIsGithubLoading(false);
@@ -32,7 +38,13 @@ export default function SignInDialog() {
   const handleGoogleSignIn = async () => {
     setIsGoogleLoading(true);
     try {
-      await signIn("google");
+      await signIn("google", {
+        callbackUrl: window.location.origin,
+        redirect: true,
+      });
+    } catch (error) {
+      console.error("Google sign-in error:", error);
+      alert("Failed to sign in with Google. Please check your credentials.");
     } finally {
       // Ensure loading state is reset even if there's an error
       setIsGoogleLoading(false);

@@ -1,11 +1,13 @@
 import PostCard from "@/components/PostCard";
 import SearchBar from "@/components/SearchBar";
-import { sanityFetch, SanityLive } from "@/sanity/lib/live";
+import { sanityFetch } from "@/sanity/lib/live";
 import { STARTUPS_QUERY } from "@/sanity/lib/queries";
+import SanityLiveWrapper from "@/components/SanityLiveWrapper";
 
 export default async function page({ searchParams }) {
   // get search query from url
-  const search = (await searchParams).search;
+  const resolvedSearchParams = await searchParams;
+  const search = resolvedSearchParams?.search;
   const params = { search: search || null };
 
   // fetch posts from sanity
@@ -41,7 +43,7 @@ export default async function page({ searchParams }) {
         </ul>
       </section>
 
-      <SanityLive />
+      <SanityLiveWrapper />
     </>
   );
 }

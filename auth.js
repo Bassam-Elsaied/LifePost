@@ -6,13 +6,20 @@ import { writeClient } from "./sanity/lib/write-clint";
 import { client } from "@/sanity/lib/client";
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
+  trustHost: true, // Required for NextAuth v5
   providers: [
     Google({
       clientId: process.env.GOOGLE_CLIENT_ID,
       clientSecret: process.env.GOOGLE_CLIENT_SECRET,
     }),
-    Github,
+    Github({
+      clientId: process.env.GITHUB_CLIENT_ID,
+      clientSecret: process.env.GITHUB_CLIENT_SECRET,
+    }),
   ],
+  pages: {
+    signIn: "/",
+  },
   callbacks: {
     async signIn({ user: { name, email, image }, profile, account }) {
       const userId =

@@ -1,7 +1,7 @@
 import localFont from "next/font/local";
 import "./globals.css";
 import "easymde/dist/easymde.min.css";
-import { SessionProvider } from "next-auth/react";
+import Providers from "@/components/Providers";
 import { Toaster } from "@/components/ui/toaster";
 
 const workSans = localFont({
@@ -62,13 +62,13 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <SessionProvider>
-      <html lang="en">
-        <body className={workSans.variable}>
+    <html lang="en">
+      <body className={workSans.variable}>
+        <Providers>
           {children}
           <Toaster />
-        </body>
-      </html>
-    </SessionProvider>
+        </Providers>
+      </body>
+    </html>
   );
 }
