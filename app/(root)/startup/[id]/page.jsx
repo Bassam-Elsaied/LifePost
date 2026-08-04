@@ -1,18 +1,20 @@
+import { Suspense } from "react";
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import MarkdownIt from "markdown-it";
+import { ImageOff, Pencil } from "lucide-react";
+
+import SafeImage from "@/components/SafeImage";
+
 import { formatDate } from "@/lib/utils";
 import { client } from "@/sanity/lib/client";
 import {
   PLAYLIST_BY_SLUG_QUERY,
   STARTUP_BY_ID_QUERY,
 } from "@/sanity/lib/queries";
-import Image from "next/image";
-import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
-import MarkdownIt from "markdown-it";
-import { Suspense } from "react";
-import { Skeleton } from "@/components/ui/skeleton";
 import View from "@/components/View";
 import PostCard from "@/components/PostCard";
-import { Button } from "@/components/ui/button";
+import DeletePostButton from "@/components/DeletePostButton";
 import { auth } from "@/auth";
 import { deleteStartup } from "@/lib/actions";
 
@@ -23,27 +25,34 @@ const md = new MarkdownIt({
   linkify: true,
 });
 
-export default async function page({ params }) {
+export async function generateMetadata({ params }) {
+  const { id } = await params;
+  const post = await client.fetch(STARTUP_BY_ID_QUERY, { id });
+
+  return {
+    title: post?.title || "Post",
+    description: post?.description || "Read this startup post on LifePost.",
+  };
+}
+
+export default async function Page({ params }) {
   const session = await auth();
 
-  // get the id from params
-  const { id } = params;
-  // fetch the post
+  const { id } = await params;
+
   const [post, { select: editorPosts }] = await Promise.all([
     client.fetch(STARTUP_BY_ID_QUERY, { id }),
-    client.fetch(PLAYLIST_BY_SLUG_QUERY, {
-      slug: "editors-pick",
-    }),
+    client.fetch(PLAYLIST_BY_SLUG_QUERY, { slug: "editors-pick" }),
   ]);
 
   if (!post) notFound();
 
-  // render the content
-  const content = md.render(post?.pitch) || null;
+  const content = md.render(post?.pitch || "") || null;
+  const isAuthor = session?.id === post.author?._id;
 
   return (
     <>
-      <section className="green_container !min-h-[230px]">
+      <section className="green_container min-h-[230px]">
         <p className="tag">{formatDate(post?._createdAt)}</p>
 
         <h1 className="heading">{post.title}</h1>
@@ -51,81 +60,106 @@ export default async function page({ params }) {
       </section>
 
       <section className="section_container">
-        <img
-          src={post.image}
-          alt={post.title}
-          className="w-full h-auto rounded-xl"
-        />
+        <div className="relative mx-auto aspect-[16/9] w-full max-w-4xl overflow-hidden rounded-[22px] border-[4px] border-black bg-white-100 shadow-nb">
+          <SafeImage
+            src={post.image}
+            alt={post.title}
+            fill
+            priority
+            sizes="(max-width: 1024px) 100vw, 896px"
+            className="object-cover"
+            fallback={
+              <span className="flex h-full items-center justify-center text-black-300">
+                <ImageOff className="size-10" aria-hidden="true" />
+              </span>
+            }
+          />
+        </div>
 
-        <div className="space-y-5 mt-10 max-w-4xl mx-auto">
-          <div className="flex-between gap-5">
+        <div className="mx-auto mt-10 max-w-4xl space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-4">
             <Link
               href={`/user/${post.author?._id}`}
-              className="flex gap-2 items-center mb-3"
+              className="flex items-center gap-3 rounded-xl"
             >
-              <Image
+              <SafeImage
                 src={post.author.image}
-                alt="avatar"
                 width={64}
                 height={64}
-                className="rounded-full drop-shadow-lg"
+                className="size-16 rounded-full border-[3px] border-black object-cover"
+                fallback={
+                  <span className="flex size-16 items-center justify-center rounded-full border-[3px] border-black bg-primary-50 text-xl font-bold text-primary">
+                    {post.author.name?.[0]?.toUpperCase() || "?"}
+                  </span>
+                }
               />
 
-              <div>
-                <p className="text-20-medium">{post.author.name}</p>
-                <p className="text-16-medium !text-black-300">
+              <span>
+                <span className="text-20-medium block">{post.author.name}</span>
+                <span className="text-16-medium block !text-black-300">
                   @{post.author.username}
-                </p>
-              </div>
+                </span>
+              </span>
             </Link>
-            <p className="category-tag">{post.category}</p>
+
+            {post.category && <p className="category-tag">{post.category}</p>}
           </div>
 
-          <h3 className="text-30-bold">Post Details</h3>
+          <h2 className="text-30-bold">Post Details</h2>
 
           {content ? (
             <article
-              className="prose max-w-4xl font-work-sans break-all"
+              className="prose max-w-none break-words font-work-sans prose-headings:font-extrabold prose-a:text-primary prose-img:rounded-xl prose-img:border-[3px] prose-img:border-black"
               dangerouslySetInnerHTML={{ __html: content }}
             />
           ) : (
             <p className="no-result">No details provided</p>
           )}
-        </div>
 
-        {session?.id === post.author._id && (
-          <form
-            action={async () => {
-              "use server";
-              await deleteStartup(post._id);
-              redirect("/");
-            }}
-          >
-            <Button
-              type="submit"
-              variant="outline"
-              className="mt-5 bg-red-600 text-white font-semibold w-full"
-            >
-              Delete Post
-            </Button>
-          </form>
-        )}
+          {isAuthor && (
+            <div className="flex flex-col gap-3 pt-4 sm:flex-row">
+              <Link
+                href={`/startup/${post._id}/edit`}
+                className="inline-flex flex-1 items-center justify-center gap-2 rounded-full border-[3px] border-black bg-secondary px-6 py-3 font-bold shadow-nb nb-press"
+              >
+                <Pencil className="size-5" aria-hidden="true" />
+                Edit post
+              </Link>
+
+              <DeletePostButton
+                title={post.title}
+                action={async () => {
+                  "use server";
+                  const result = await deleteStartup(post._id);
+
+                  if (result?.status !== "SUCCESS") {
+                    throw new Error(
+                      result?.error || "Failed to delete the post."
+                    );
+                  }
+
+                  redirect("/");
+                }}
+              />
+            </div>
+          )}
+        </div>
 
         <hr className="divider" />
 
         {editorPosts?.length > 0 && (
-          <div className="max-w-4xl mx-auto">
-            <p className="text-30-semibold">Editor Picks</p>
+          <div className="mx-auto max-w-4xl">
+            <h2 className="text-30-semibold">Editor Picks</h2>
 
-            <ul className="mt-7 card_grid-sm">
-              {editorPosts.map((post, i) => (
-                <PostCard key={i} post={post} />
+            <ul className="card_grid-sm mt-7">
+              {editorPosts.map((editorPost) => (
+                <PostCard key={editorPost._id} post={editorPost} />
               ))}
             </ul>
           </div>
         )}
 
-        <Suspense fallback={<Skeleton />}>
+        <Suspense fallback={<div className="view_skeleton animate-pulse" />}>
           <View id={id} />
         </Suspense>
       </section>

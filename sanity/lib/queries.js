@@ -31,6 +31,12 @@ export const STARTUP_BY_ID_QUERY =
   pitch,
 }`);
 
+export const STARTUP_AUTHOR_QUERY =
+  defineQuery(`*[_type == "startup" && _id == $id][0]{
+  _id,
+  "authorId": author._ref
+}`);
+
 export const UPDATE_STARTUP_VIEWS_QUERY =
   defineQuery(`*[_type == "startup" && _id == $id][0]{
   _id,

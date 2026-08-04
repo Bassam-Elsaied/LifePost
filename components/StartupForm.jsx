@@ -1,29 +1,59 @@
 "use client";
 
-import React, { useState, useActionState } from "react";
+import { useActionState, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import MDEditor from "@uiw/react-md-editor";
+import { Save, Send } from "lucide-react";
+import { z } from "zod";
+
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import MDEditor from "@uiw/react-md-editor";
-import { Button } from "@/components/ui/button";
-import { Send } from "lucide-react";
-
-import { z } from "zod";
+import ImageField from "@/components/ImageField";
+import Spinner from "@/components/Spinner";
 import { useToast } from "@/hooks/use-toast";
-import { useRouter } from "next/navigation";
-import { createPitch } from "@/lib/actions";
+import { createPitch, updateStartup } from "@/lib/actions";
 import { formSchema } from "@/lib/zod";
 
-const StartupForm = () => {
-  // State management for form errors, pitch content, and utility hooks
+const TITLE_LIMIT = 100;
+const DESCRIPTION_LIMIT = 500;
+
+function FieldError({ id, message }) {
+  if (!message) return null;
+
+  return (
+    <p id={id} role="alert" className="startup-form_error">
+      {Array.isArray(message) ? message[0] : message}
+    </p>
+  );
+}
+
+function CharCount({ value, limit }) {
+  const isOver = value.length > limit;
+
+  return (
+    <span
+      className={`ml-auto text-sm font-semibold tabular-nums ${
+        isOver ? "text-destructive" : "text-black-300"
+      }`}
+    >
+      {value.length}/{limit}
+    </span>
+  );
+}
+
+const StartupForm = ({ post }) => {
+  const isEditing = Boolean(post?._id);
+
   const [errors, setErrors] = useState({});
-  const [pitch, setPitch] = useState("");
+  const [pitch, setPitch] = useState(post?.pitch ?? "");
+  const [title, setTitle] = useState(post?.title ?? "");
+  const [description, setDescription] = useState(post?.description ?? "");
   const { toast } = useToast();
   const router = useRouter();
 
-  // Form submission handler with validation and error handling
   const handleFormSubmit = async (prevState, formData) => {
     try {
-      // Extract form values from FormData object
       const formValues = {
         title: formData.get("title"),
         description: formData.get("description"),
@@ -32,45 +62,53 @@ const StartupForm = () => {
         pitch,
       };
 
-      // Validate form data against Zod schema
       await formSchema.parseAsync(formValues);
+      setErrors({});
 
-      // Submit pitch and handle success response
-      const result = await createPitch(prevState, formData, pitch);
+      const result = isEditing
+        ? await updateStartup(post._id, formData, pitch)
+        : await createPitch(prevState, formData, pitch);
 
       if (result.status == "SUCCESS") {
         toast({
-          title: "Success",
-          description: "Your startup pitch has been created successfully",
-          className: "bg-green-500 text-white",
+          title: isEditing ? "Changes saved" : "Post published",
+          description: isEditing
+            ? "Your post has been updated."
+            : "Your startup pitch is live. Taking you to it now.",
+          variant: "success",
         });
 
         router.push(`/startup/${result._id}`);
+      } else if (result.error) {
+        toast({
+          title: "Something went wrong",
+          description: result.error,
+          variant: "destructive",
+        });
       }
 
       return result;
     } catch (error) {
-      // Handle Zod validation errors
       if (error instanceof z.ZodError) {
-        const fieldErorrs = error.flatten().fieldErrors;
+        const fieldErrors = error.flatten().fieldErrors;
 
-        setErrors(fieldErorrs);
+        setErrors(fieldErrors);
 
         toast({
-          title: "Error",
-          description: "Please check your inputs and try again",
+          title: "Check your inputs",
+          description: "Some fields still need attention before we can save.",
           variant: "destructive",
-          className: "bg-red-500 text-white",
         });
 
         return { ...prevState, error: "Validation failed", status: "ERROR" };
       }
 
       toast({
-        title: "Error",
-        description: "An unexpected error has occurred",
+        title: "Something went wrong",
+        description: `We couldn't ${
+          isEditing ? "save your changes" : "publish your post"
+        }. Please try again.`,
         variant: "destructive",
-        className: "bg-red-500 text-white",
       });
 
       return {
@@ -81,80 +119,88 @@ const StartupForm = () => {
     }
   };
 
-  // Initialize form action state for handling submissions
   const [state, formAction, isPending] = useActionState(handleFormSubmit, {
     error: "",
     status: "INITIAL",
   });
 
   return (
-    <form action={formAction} className="startup-form">
-      {/* Form inputs for startup details */}
+    <form action={formAction} className="startup-form" noValidate>
       <div>
-        <label htmlFor="title" className="startup-form_label">
-          Title
-        </label>
+        <div className="flex items-baseline gap-3">
+          <label htmlFor="title" className="startup-form_label">
+            Title
+          </label>
+          <CharCount value={title} limit={TITLE_LIMIT} />
+        </div>
+
         <Input
           id="title"
           name="title"
+          value={title}
+          onChange={(event) => setTitle(event.target.value)}
           className="startup-form_input"
           required
-          placeholder="Startup Title"
+          maxLength={TITLE_LIMIT}
+          placeholder="Startup title"
+          aria-invalid={Boolean(errors.title)}
+          aria-describedby={errors.title ? "title-error" : undefined}
         />
 
-        {errors.title && <p className="startup-form_error">{errors.title}</p>}
+        <FieldError id="title-error" message={errors.title} />
       </div>
 
       <div>
-        <label htmlFor="description" className="startup-form_label">
-          Description
-        </label>
+        <div className="flex items-baseline gap-3">
+          <label htmlFor="description" className="startup-form_label">
+            Description
+          </label>
+          <CharCount value={description} limit={DESCRIPTION_LIMIT} />
+        </div>
+
         <Textarea
           id="description"
           name="description"
-          className="startup-form_textarea"
+          value={description}
+          onChange={(event) => setDescription(event.target.value)}
+          className="startup-form_textarea min-h-[120px]"
           required
-          placeholder="Startup Description"
+          maxLength={DESCRIPTION_LIMIT}
+          placeholder="A short summary of what you're building"
+          aria-invalid={Boolean(errors.description)}
+          aria-describedby={errors.description ? "description-error" : undefined}
         />
 
-        {errors.description && (
-          <p className="startup-form_error">{errors.description}</p>
-        )}
+        <FieldError id="description-error" message={errors.description} />
       </div>
 
       <div>
         <label htmlFor="category" className="startup-form_label">
           Category
         </label>
+
         <Input
           id="category"
           name="category"
+          defaultValue={post?.category ?? ""}
           className="startup-form_input"
           required
-          placeholder="Startup Category (Tech, Health, Education...)"
+          placeholder="Tech, Health, Education…"
+          aria-invalid={Boolean(errors.category)}
+          aria-describedby={errors.category ? "category-error" : undefined}
         />
 
-        {errors.category && (
-          <p className="startup-form_error">{errors.category}</p>
-        )}
+        <FieldError id="category-error" message={errors.category} />
       </div>
 
-      <div>
-        <label htmlFor="link" className="startup-form_label">
-          Image URL
-        </label>
-        <Input
-          id="link"
-          name="link"
-          className="startup-form_input"
-          required
-          placeholder="Startup Image URL"
-        />
+      <ImageField
+        defaultValue={post?.image ?? ""}
+        error={errors.link}
+        onErrorClear={() =>
+          setErrors((previous) => ({ ...previous, link: undefined }))
+        }
+      />
 
-        {errors.link && <p className="startup-form_error">{errors.link}</p>}
-      </div>
-
-      {/* Markdown editor for pitch content */}
       <div data-color-mode="light">
         <label htmlFor="pitch" className="startup-form_label">
           Pitch
@@ -162,32 +208,58 @@ const StartupForm = () => {
 
         <MDEditor
           value={pitch}
-          onChange={(value) => setPitch(value)}
+          onChange={(value) => setPitch(value ?? "")}
           id="pitch"
           preview="edit"
           height={300}
+          className="mt-3 !border-[3px] !border-black"
           style={{ borderRadius: 20, overflow: "hidden" }}
           textareaProps={{
             placeholder:
               "Briefly describe your idea and what problem it solves",
           }}
-          previewOptions={{
-            disallowedElements: ["style"],
-          }}
+          previewOptions={{ disallowedElements: ["style"] }}
         />
 
-        {errors.pitch && <p className="startup-form_error">{errors.pitch}</p>}
+        <FieldError id="pitch-error" message={errors.pitch} />
       </div>
 
-      {/* Submit button with loading state */}
-      <Button
-        type="submit"
-        className="startup-form_btn text-white"
-        disabled={isPending}
-      >
-        {isPending ? "Submitting..." : "Submit Your Pitch"}
-        <Send className="size-6 ml-2" />
-      </Button>
+      <div className="flex flex-col gap-3 sm:flex-row-reverse">
+        <button type="submit" className="startup-form_btn" disabled={isPending}>
+          {isPending ? (
+            <>
+              <Spinner label={isEditing ? "Saving changes" : "Publishing your post"} />
+              {isEditing ? "Saving…" : "Publishing…"}
+            </>
+          ) : (
+            <>
+              {isEditing ? "Save changes" : "Submit your pitch"}
+              {isEditing ? (
+                <Save className="size-6" aria-hidden="true" />
+              ) : (
+                <Send className="size-6" aria-hidden="true" />
+              )}
+            </>
+          )}
+        </button>
+
+        {isEditing && (
+          <Link
+            href={`/startup/${post._id}`}
+            className="inline-flex min-h-[70px] items-center justify-center rounded-full border-[4px] border-black bg-white px-8 text-[18px] font-bold shadow-nb nb-press hover:bg-white-100 sm:min-w-[12rem]"
+          >
+            Cancel
+          </Link>
+        )}
+      </div>
+
+      <p aria-live="polite" className="sr-only">
+        {isPending
+          ? isEditing
+            ? "Saving your changes"
+            : "Publishing your post"
+          : state?.error || ""}
+      </p>
     </form>
   );
 };

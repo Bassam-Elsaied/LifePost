@@ -2,8 +2,10 @@
 // Inspired by react-hot-toast library
 import * as React from "react"
 
-const TOAST_LIMIT = 1
-const TOAST_REMOVE_DELAY = 1000000
+const TOAST_LIMIT = 3
+// Radix closes a toast on its own timer; this is only how long the closed
+// toast lingers in state so its exit animation can finish before removal.
+const TOAST_REMOVE_DELAY = 1000
 
 const actionTypes = {
   ADD_TOAST: "ADD_TOAST",
