@@ -1,3 +1,5 @@
+import { revalidatePath, revalidateTag } from "next/cache";
+
 import { auth } from "@/auth";
 import { writeClient } from "@/sanity/lib/write-clint";
 
@@ -34,6 +36,11 @@ export async function PATCH(request) {
         image: newAvatar,
       })
       .commit();
+
+    // The feed caches author images alongside each post.
+    revalidateTag("author");
+    revalidatePath(`/user/${userId}`);
+    revalidatePath("/");
 
     return new Response(
       JSON.stringify({

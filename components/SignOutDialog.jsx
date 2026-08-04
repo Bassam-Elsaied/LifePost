@@ -1,12 +1,17 @@
+import { LogOut } from "lucide-react";
+
 import { handleSignOut } from "@/app/actions/authActions";
-import { Button } from "./ui/button";
 
 export default function SignOutDialog() {
   return (
     <form action={handleSignOut}>
-      <Button variant="default" type="submit" className="text-white">
-        Sign Out
-      </Button>
+      <button
+        type="submit"
+        className="inline-flex items-center gap-2 rounded-full border-[3px] border-black bg-white px-4 py-2 font-bold shadow-nb nb-press transition-colors hover:bg-white-100 max-sm:px-2.5"
+      >
+        <LogOut className="size-5" aria-hidden="true" />
+        <span className="max-sm:sr-only">Sign Out</span>
+      </button>
     </form>
   );
 }

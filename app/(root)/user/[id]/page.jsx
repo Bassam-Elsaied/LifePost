@@ -1,11 +1,13 @@
+import { Suspense } from "react";
+import { notFound } from "next/navigation";
+
 import { auth } from "@/auth";
+import EditBioDialog from "@/components/EditBioDialog";
 import { PostCardSkeleton } from "@/components/PostCard";
 import ProfileImage from "@/components/ProfileImage";
 import UserStartups from "@/components/UserStartups";
 import { client } from "@/sanity/lib/client";
 import { AUTHOR_BY_ID_QUERY_PROFILE } from "@/sanity/lib/queries";
-import { notFound } from "next/navigation";
-import { Suspense } from "react";
 
 /**
  * User Profile Page Component
@@ -13,60 +15,58 @@ import { Suspense } from "react";
  * @param {Object} params - Route parameters containing user ID
  */
 export default async function UserProfilePage({ params }) {
-  // Get current user session
+  const { id } = await params;
+
   const session = await auth();
 
-  // Fetch user data from Sanity
-  const user = await client.fetch(AUTHOR_BY_ID_QUERY_PROFILE, {
-    id: params.id,
-  });
+  const user = await client.fetch(AUTHOR_BY_ID_QUERY_PROFILE, { id });
 
-  // Show 404 if user not found
   if (!user) notFound();
 
-  // Check if viewing own profile
-  const isOwnProfile = session?.id === params.id;
+  const isOwnProfile = session?.id === id;
 
   return (
     <section className="profile_container">
       {/* User Profile Card */}
       <div className="profile_card">
-        {/* User Name Header */}
         <div className="profile_title">
-          <h1 className="text-24-black uppercase text-center line-clamp-1">
+          <h1 className="text-24-black line-clamp-1 text-center uppercase">
             {user.name}
           </h1>
         </div>
 
-        {/* Profile Image Component */}
-        <ProfileImage
-          user={user}
-          className="mt-6 hover:opacity-90 transition-opacity"
-        />
+        <ProfileImage user={user} isOwnProfile={isOwnProfile} />
 
-        {/* User Details */}
-        <div className="space-y-3 mt-7 text-center">
+        <div className="mt-7 space-y-3 text-center">
           <p className="text-2xl font-semibold text-white">@{user?.username}</p>
-          {user?.bio && (
-            <p className="text-14-normal text-gray-200">{user.bio}</p>
+
+          {user?.bio ? (
+            <p className="text-14-normal">{user.bio}</p>
+          ) : (
+            !isOwnProfile && (
+              <p className="text-14-normal italic">
+                This builder hasn&apos;t written a bio yet.
+              </p>
+            )
+          )}
+
+          {isOwnProfile && (
+            <div className="flex justify-center pt-1">
+              <EditBioDialog bio={user?.bio ?? ""} />
+            </div>
           )}
         </div>
       </div>
 
       {/* User's Startups Section */}
-      <div className="flex-1 flex flex-col gap-5 lg:-mt-5">
+      <div className="flex flex-1 flex-col gap-5 lg:-mt-5">
         <h2 className="text-30-bold">
           {isOwnProfile ? "Your" : "All"} Startups
         </h2>
 
-        {/* Startup Grid with Loading State */}
         <ul className="card_grid-sm">
-          <Suspense
-            fallback={
-              <PostCardSkeleton count={6} /> // Added count prop for flexibility
-            }
-          >
-            <UserStartups id={params.id} />
+          <Suspense fallback={<PostCardSkeleton count={4} />}>
+            <UserStartups id={id} isOwnProfile={isOwnProfile} />
           </Suspense>
         </ul>
       </div>
@@ -74,14 +74,10 @@ export default async function UserProfilePage({ params }) {
   );
 }
 
-/**
- * Generate Metadata for the page
- * @param {Object} params - Route parameters
- */
 export async function generateMetadata({ params }) {
-  const user = await client.fetch(AUTHOR_BY_ID_QUERY_PROFILE, {
-    id: params.id,
-  });
+  const { id } = await params;
+
+  const user = await client.fetch(AUTHOR_BY_ID_QUERY_PROFILE, { id });
 
   return {
     title: user?.name || "User Profile",

@@ -1,22 +1,29 @@
 import Form from "next/form";
-import ResetBtn from "./ResetBtn";
 import { Search } from "lucide-react";
-import { Button } from "./ui/button";
+
+import ResetBtn from "./ResetBtn";
 
 export default function SearchBar({ search }) {
   return (
-    <Form action="/" className="search-form">
+    <Form action="/" role="search" className="search-form">
+      <label htmlFor="search" className="sr-only">
+        Search posts
+      </label>
       <input
+        id="search"
         name="search"
+        type="search"
         defaultValue={search}
-        placeholder="Search Posts"
-        className="search-input"
+        placeholder="Search posts"
+        autoComplete="off"
+        className="search-input [&::-webkit-search-cancel-button]:hidden"
       />
-      <div className="flex gap-2">
+
+      <div className="flex shrink-0 gap-2">
         {search && <ResetBtn />}
-        <Button type="submit" className="search-btn text-white">
-          <Search className="size-5" />
-        </Button>
+        <button type="submit" className="search-btn" aria-label="Search">
+          <Search className="size-5" aria-hidden="true" />
+        </button>
       </div>
     </Form>
   );

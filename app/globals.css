@@ -1,5 +1,3 @@
-@import url("https://fonts.googleapis.com/css2?family=Work+Sans:ital,wght@0,100..900;1,100..900&display=swap");
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -7,6 +5,60 @@
 @layer base {
   :root {
     --radius: 0.5rem;
+
+    /* Semantic tokens consumed by the shadcn/ui primitives, mapped onto the
+       LifePost brand palette (green #006848 / yellow #FBE843 / black). */
+    --background: 0 0% 100%;
+    --foreground: 0 0% 0%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 0%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 0%;
+    --primary-foreground: 0 0% 100%;
+    --secondary-foreground: 0 0% 8%;
+    --muted: 0 0% 97%;
+    --muted-foreground: 220 4% 51%;
+    --accent: 162 100% 96%;
+    --accent-foreground: 162 100% 20%;
+    --destructive: 0 84% 47%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 0 0% 0%;
+    --input: 0 0% 0%;
+    --ring: 162 100% 20%;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    @apply bg-background text-foreground font-work-sans antialiased;
+  }
+
+  ::selection {
+    @apply bg-secondary text-black;
+  }
+
+  /* A single, consistent focus treatment everywhere. Keyboard users get a
+     visible ring; pointer users don't. */
+  :focus-visible {
+    @apply outline-none ring-4 ring-secondary ring-offset-2 ring-offset-white;
+  }
+
+  /* Respect users who ask for less motion. */
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
   }
 }
 
@@ -20,15 +72,15 @@
   }
 
   .text-30-bold {
-    @apply text-[30px] font-bold text-black;
+    @apply text-[26px] sm:text-[30px] font-bold text-black;
   }
 
   .text-30-semibold {
-    @apply font-semibold text-[30px] text-black;
+    @apply font-semibold text-[26px] sm:text-[30px] text-black;
   }
 
   .text-26-semibold {
-    @apply font-semibold text-[26px] text-black;
+    @apply font-semibold text-[22px] sm:text-[26px] text-black;
   }
 
   .text-24-black {
@@ -39,6 +91,10 @@
     @apply font-medium text-[20px] text-black;
   }
 
+  .text-20-regular {
+    @apply font-normal text-[20px] text-black-100;
+  }
+
   .text-16-medium {
     @apply font-medium text-[16px] text-black;
   }
@@ -47,8 +103,33 @@
     @apply font-normal text-sm text-white-100/80;
   }
 
+  .text-14-regular {
+    @apply font-normal text-sm text-black-300;
+  }
+
+  /* Neo-brutalist building blocks, so surfaces stay consistent
+     instead of each component re-inventing its border + shadow. */
+  .nb-surface {
+    @apply border-[3px] border-black bg-white rounded-2xl shadow-nb;
+  }
+
+  .nb-lift {
+    @apply transition-[transform,box-shadow] duration-200 ease-out hover:-translate-x-1 hover:-translate-y-1 hover:shadow-nb-lg;
+  }
+
+  .nb-press {
+    @apply transition-[transform,box-shadow] duration-150 ease-out active:translate-x-1 active:translate-y-1 active:shadow-none;
+  }
+
+  .skip-link {
+    @apply sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:bg-black focus:px-5 focus:py-3 focus:text-white focus:font-bold focus:rounded-lg;
+  }
+
+  /* Height is intentionally left to the caller. Custom utilities are emitted
+     after Tailwind's core ones, so baking a min-height in here would silently
+     beat any `min-h-*` set at the call site. */
   .green_container {
-    @apply w-full bg-primary min-h-[530px] pattern flex justify-center items-center flex-col py-10 px-6;
+    @apply w-full bg-primary pattern flex justify-center items-center flex-col py-14 px-6 relative overflow-hidden;
   }
 
   .tag {
@@ -56,11 +137,11 @@
   }
 
   .heading {
-    @apply uppercase bg-black px-6 py-3 font-work-sans font-extrabold text-white sm:text-[54px] sm:leading-[64px] text-[36px] leading-[46px] max-w-5xl text-center my-5;
+    @apply uppercase bg-black px-4 sm:px-6 py-3 font-work-sans font-extrabold text-white text-[28px] leading-[38px] xs:text-[36px] xs:leading-[46px] sm:text-[54px] sm:leading-[64px] max-w-5xl text-center my-5 break-words;
   }
 
   .sub-heading {
-    @apply font-medium text-[20px] text-white max-w-2xl text-center break-words;
+    @apply font-medium text-[16px] sm:text-[20px] text-white max-w-2xl text-center break-words;
   }
 
   .section_container {
@@ -68,7 +149,7 @@
   }
 
   .card_grid {
-    @apply grid md:grid-cols-3 sm:grid-cols-2 gap-5;
+    @apply grid sm:grid-cols-2 lg:grid-cols-3 gap-5;
   }
 
   .card_grid-sm {
@@ -110,6 +191,10 @@
     @apply p-0 focus-visible:ring-0 bg-none rounded-full drop-shadow-md !important;
   }
 
+  .nav-link {
+    @apply relative font-medium text-black rounded-md px-1 py-0.5 transition-colors hover:text-primary after:absolute after:left-0 after:-bottom-1 after:h-[3px] after:w-0 after:bg-secondary after:transition-[width] after:duration-200 hover:after:w-full;
+  }
+
   .dropdown-menu {
     @apply w-56 border-[5px] border-black bg-white p-5 rounded-2xl !important;
   }
@@ -118,38 +203,43 @@
     @apply border-[5px] py-4 border-black bg-white text-black relative shadow-100 font-work-sans font-medium hover:shadow-none transition-all duration-500 !important;
   }
 
+  /* Primary call to action, used for sign-in and other brand actions. */
+  .btn-brand {
+    @apply bg-primary text-white border-[3px] border-black rounded-full font-bold shadow-nb nb-press hover:bg-primary-600 !important;
+  }
+
   /* searchform */
   .search-form {
-    @apply max-w-3xl w-full min-h-[80px] bg-white border-[5px] border-black rounded-[80px] text-[24px] mt-8 px-5 flex flex-row items-center gap-5;
+    @apply max-w-3xl w-full min-h-[64px] sm:min-h-[80px] bg-white border-[4px] sm:border-[5px] border-black rounded-[80px] text-[16px] sm:text-[24px] mt-8 pl-6 pr-3 sm:px-5 flex flex-row items-center gap-3 sm:gap-5 shadow-nb;
   }
 
   .search-input {
-    @apply flex-1 font-bold placeholder:font-semibold placeholder:text-black-100 w-full h-auto outline-none;
+    @apply flex-1 min-w-0 font-bold placeholder:font-semibold placeholder:text-black-300 w-full h-auto bg-transparent outline-none;
   }
 
   .search-btn {
-    @apply size-[50px] rounded-full bg-black flex justify-center items-center !important;
+    @apply size-[44px] sm:size-[50px] shrink-0 rounded-full bg-black text-white flex justify-center items-center transition-transform hover:scale-105 active:scale-95 !important;
   }
 
   /* startupcard */
   .startup-card {
-    @apply bg-white border-[5px] border-black py-6 px-5 rounded-[22px] shadow-200 hover:border-primary transition-all duration-500 hover:shadow-300 hover:bg-primary-100;
+    @apply flex flex-col bg-white border-[4px] border-black py-6 px-5 rounded-[22px] shadow-nb transition-[transform,box-shadow,background-color] duration-200 ease-out hover:-translate-x-1 hover:-translate-y-1 hover:shadow-nb-pink focus-within:-translate-x-1 focus-within:-translate-y-1 focus-within:shadow-nb-pink;
   }
 
   .startup-card_date {
-    @apply font-medium text-[16px] bg-primary-100 px-4 py-2 rounded-full group-hover:bg-white-100;
+    @apply font-medium text-[14px] sm:text-[16px] bg-primary-50 text-black px-4 py-2 rounded-full transition-colors group-hover:bg-pinky-100;
   }
 
   .startup-card_desc {
-    @apply font-normal text-[16px] line-clamp-2 my-3 text-black-100 break-all;
+    @apply font-normal text-[16px] line-clamp-2 my-3 text-black-100 break-words;
   }
 
   .startup-card_img {
-    @apply w-full h-[164px] rounded-[10px] object-cover;
+    @apply w-full h-[164px] rounded-[10px] object-cover border-[2px] border-black/10 bg-white-100;
   }
 
   .startup-card_btn {
-    @apply rounded-full bg-black-200 font-medium text-[16px] text-white px-5 py-3 !important;
+    @apply rounded-full bg-black-200 font-medium text-[16px] text-white px-5 py-3 transition-transform hover:scale-105 active:scale-95 !important;
   }
 
   .startup-card_skeleton {
@@ -166,15 +256,15 @@
   }
 
   .startup-form_input {
-    @apply border-[3px] border-black px-5 py-7 text-[18px] text-black font-semibold rounded-full mt-3 placeholder:text-black-300 !important;
+    @apply border-[3px] border-black px-5 py-7 text-[18px] text-black font-semibold rounded-full mt-3 placeholder:text-black-300 focus-visible:ring-secondary aria-[invalid=true]:border-destructive !important;
   }
 
   .startup-form_textarea {
-    @apply border-[3px] border-black p-5 text-[18px] text-black font-semibold rounded-[20px] mt-3 placeholder:text-black-300 !important;
+    @apply border-[3px] border-black p-5 text-[18px] text-black font-semibold rounded-[20px] mt-3 placeholder:text-black-300 focus-visible:ring-secondary aria-[invalid=true]:border-destructive !important;
   }
 
   .startup-form_error {
-    @apply text-red-500 mt-2 ml-5;
+    @apply text-destructive font-semibold text-sm mt-2 ml-5;
   }
 
   .startup-form_editor {
@@ -182,29 +272,29 @@
   }
 
   .startup-form_btn {
-    @apply bg-primary border-[4px] border-black rounded-full p-5 min-h-[70px] w-full font-bold text-[18px] !important;
+    @apply inline-flex items-center justify-center gap-2 bg-primary text-white border-[4px] border-black rounded-full p-5 min-h-[70px] w-full font-bold text-[18px] shadow-nb nb-press hover:bg-primary-600 disabled:cursor-wait disabled:opacity-70 !important;
   }
 
   /* view */
   .view-container {
-    @apply flex justify-end items-center mt-5 fixed bottom-3 right-3;
+    @apply flex justify-end items-center mt-5 fixed bottom-4 right-4 z-40;
   }
 
   .view-text {
-    @apply font-medium text-[16px] bg-primary-100 px-4 py-2 rounded-lg capitalize;
+    @apply font-medium text-[14px] sm:text-[16px] bg-secondary text-black border-[3px] border-black shadow-nb px-4 py-2 rounded-full capitalize;
   }
 
   .category-tag {
-    @apply font-medium text-[16px] bg-primary-100 px-4 py-2 rounded-full;
+    @apply font-medium text-[16px] bg-primary-50 border-[2px] border-black px-4 py-2 rounded-full whitespace-nowrap;
   }
 
   .pattern {
     background-image: linear-gradient(
-            to right,
-            transparent 49.5%,
-            rgba(251, 232, 67, 0.2) 49.5%,
-            rgba(251, 232, 67, 0.6) 50.5%,
-            transparent 50.5%
+      to right,
+      transparent 49.5%,
+      rgba(251, 232, 67, 0.2) 49.5%,
+      rgba(251, 232, 67, 0.6) 50.5%,
+      transparent 50.5%
     );
     background-size: 5% 100%;
     background-position: center;
@@ -216,6 +306,11 @@
   }
 }
 
+/* Markdown editor chrome needs to match the form's rounded, bordered look. */
 .w-md-editor-toolbar {
   padding: 10px !important;
+}
+
+.w-md-editor {
+  border-radius: 20px !important;
 }
